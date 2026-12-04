@@ -1,17 +1,23 @@
 ---
 name: monthly-prep
-description: Monthly planning, cultural preview, and preparation report generator. Runs at the start of each month to scan calendars, courses (HCP & Glassell), Houston art/photo exhibits (Glasstire), city events/festivals (Visit Houston), and upcoming movie releases, saving a structured monthly note to AI Tasks/Monthly Prep.
+description: Monthly planning, cultural preview, and preparation report generator. Use only when the user asks for monthly prep or a monthly preview (typically at the start of a month). Scans calendars, courses (HCP & Glassell), Houston art/photo exhibits (Glasstire), city events/festivals (Visit Houston), and upcoming movie releases, saving a structured monthly note to AI Tasks/Monthly Prep.
 ---
 
 # Monthly Prep Skill
 
 This skill generates a comprehensive, curated monthly preview and planning report for the user. It is typically run on the 1st of every month (or whenever requested for an upcoming/current month).
 
+## Environment Resolution
+
+Resolve these before doing any work, and say in chat which ones you used:
+- **AI Tasks root**: use `$AI_TASKS_DIR` if set; otherwise `/var/minis/mounts/AI Tasks` if it exists; otherwise ask the user where to save. Never create the root directory silently. Paths below are written relative to this root as `<AI_TASKS>`.
+- **Calendar & reminders**: use the `apple-calendar` / `apple-reminders` CLIs if installed; otherwise a calendar or reminders connector/MCP tool if one is available; otherwise skip pillar 1, and say so in the report instead of guessing.
+
 ## Target Storage Layout
 
-- Destination directory: `/var/minis/mounts/AI Tasks/Monthly Prep/`
+- Destination directory: `<AI_TASKS>/Monthly Prep/`
 - Monthly note format: `YYYY-MM.md` (e.g. `2026-11.md`, `2026-12.md`)
-- Index / Directory README: `/var/minis/mounts/AI Tasks/Monthly Prep/README.md`
+- Index / Directory README: `<AI_TASKS>/Monthly Prep/README.md`
 
 Each execution generates or updates the specific month's note (`YYYY-MM.md`) and updates the `README.md` index linking to all monthly reports.
 
@@ -147,4 +153,4 @@ When generating a monthly note, use this clean, structured format:
    - For web queries to HCP, use the Squarespace JSON endpoints (`?format=json`) to get real-time schedules, pricing, and instructors.
    - For Glasstire, inspect `https://glasstire.com/event-regions/houston/` and parse individual event pages for venues, addresses, and reception times.
 2. **Updating Index**:
-   - Every execution updates both `YYYY-MM.md` and the archive table in `/var/minis/mounts/AI Tasks/Monthly Prep/README.md`.
+   - Every execution updates both `YYYY-MM.md` and the archive table in `<AI_TASKS>/Monthly Prep/README.md`.
