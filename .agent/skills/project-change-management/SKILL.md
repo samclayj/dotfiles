@@ -17,12 +17,15 @@ This skill mandates that the agent commits its work incrementally using Jujutsu 
 2. Add a description to the current changes using `jj describe -m "description of the step"`.
 3. Create a new working copy commit using `jj new` to freeze the completed step and prepare for the next task.
 4. If a correction is needed on the previous commit, use `jj squash` or `jj amend` to keep the history clean.
+5. If `jj` is not installed (e.g. in a cloud sandbox), follow the same discipline with git: one `git commit` per logical step, with a descriptive message.
 
 ## Best Practices
 - Write clear, descriptive commit messages for each increment.
 - Ensure each commit is self-contained and compilation/tests pass if possible.
 
 ## Pushing and Pull Request Management
+Never push directly to `main`/`master`. Share work as a Pull Request for the user to review and approve, unless the user explicitly says to push to `main`.
+
 When sharing changes to GitHub or another remote:
 1. **Determine PR Structure:**
    - For a single logical feature, create one bookmark on the top commit of your stack (e.g., `jj bookmark create feature-name -r @`).
