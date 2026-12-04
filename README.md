@@ -421,22 +421,30 @@ Add an inbound TCP firewall rule for port 8000 in your [Digital Ocean console](h
 
 ## Agent Customization
 
-Instructions for agentic AI coding assistants (like Google Antigravity).
+Instructions for agentic AI coding assistants (Google Antigravity/Gemini and Claude Code).
+
+Skills live in `.agent/skills/<name>/SKILL.md` and are shared by both tools.
 
 ### Symlink Skills Globally
-Custom workspace skills can be shared globally across all your repositories:
+Custom workspace skills can be shared globally across all your repositories. The loop links every skill in the repo, so re-run it after adding a new one (existing links are left alone):
 ```bash
-# Create the global skills directory if it doesn't exist
-mkdir -p ~/.gemini/config/skills
-
-# Symlink skills from ~/.vim/.agent/skills
-ln -s ~/.vim/.agent/skills/project-change-management ~/.gemini/config/skills/project-change-management
-ln -s ~/.vim/.agent/skills/movie-profile ~/.gemini/config/skills/movie-profile
+# Gemini / Antigravity reads ~/.gemini/config/skills; Claude Code reads ~/.claude/skills
+for dest in ~/.gemini/config/skills ~/.claude/skills; do
+  mkdir -p "$dest"
+  for skill in ~/.vim/.agent/skills/*/; do
+    name=$(basename "$skill")
+    [ -e "$dest/$name" ] || ln -s "${skill%/}" "$dest/$name"
+  done
+done
 ```
 
 ### Symlink Global Persona (AGENTS.md)
-To share your personal interaction guidelines and rules globally:
+To share your personal interaction guidelines and rules globally. Claude Code reads `CLAUDE.md` rather than `AGENTS.md`, so link the same file under that name:
 ```bash
-# Symlink global persona rules
+# Gemini / Antigravity
 ln -sf ~/.vim/AGENTS.md ~/.gemini/AGENTS.md
+
+# Claude Code
+mkdir -p ~/.claude
+ln -sf ~/.vim/AGENTS.md ~/.claude/CLAUDE.md
 ```
