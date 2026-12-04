@@ -1,6 +1,6 @@
 ---
 name: quick-logger
-description: Quick-capture logging, bookmarking, Reminders inbox ingestion, and queue management system for AI Tasks/Logs. Supports past logs (Movies, Reading, Ideas, Purchases, Bookmarks), web bookmarking with auto-categorization and page extraction, Apple Reminders ingestion from "Minis Log" / "Minis inbox", forward-looking queues (Watchlist, Reading-List) with timestamps, Option B markdown blocks, verified artifacts, and automatic queue-to-log graduation.
+description: Quick-capture logging, bookmarking, Reminders inbox ingestion, and queue management system for AI Tasks/Logs. Supports past logs (Movies, Reading, Ideas, Purchases, Bookmarks), web bookmarking with auto-categorization and page extraction, Apple Reminders ingestion from "Minis Queue" / "Minis Inbox", forward-looking queues (Watchlist, Reading-List) with timestamps, Option B markdown blocks, verified artifacts, and automatic queue-to-log graduation.
 ---
 
 # Quick Logger Skill
@@ -12,9 +12,15 @@ Use this skill whenever the user:
 4. Adds an item to a queue/wishlist ("I want to watch X", "Add Y to my reading list").
 5. Completes an item that was in a wishlist (crosses it off the list and migrates it to the log).
 
+## Environment Resolution
+
+Resolve these before doing any work, and say in chat which ones you used:
+- **AI Tasks root**: use `$AI_TASKS_DIR` if set; otherwise `/var/minis/mounts/AI Tasks` if it exists; otherwise ask the user where to save. Never create the root directory silently. Paths below are written relative to this root as `<AI_TASKS>`.
+- **Reminders**: use the `apple-reminders` CLI if installed, otherwise a reminders connector/MCP tool if available. If neither exists, tell the user Reminders ingestion is unavailable here; logging and bookmarking still work.
+
 ## Storage Layout
 
-Target directory: `/var/minis/mounts/AI Tasks/Logs/`
+Target directory: `<AI_TASKS>/Logs/`
 
 ### 1. Queues / Backlogs (Things to do)
 - `Watchlist.md` — Movies & shows queued to watch.
@@ -35,9 +41,10 @@ Target directory: `/var/minis/mounts/AI Tasks/Logs/`
 
 When the user asks to process their reminders or check for items:
 1. **Find Target List**:
-   - By default, read from **`Minis Queue`** (ID: `F1CBFEEF-2AED-4613-94F6-69419A8425C1`), unless the user explicitly asks for `Minis Inbox` or another list.
+   - By default, read from the list named **`Minis Queue`**, unless the user explicitly asks for `Minis Inbox` or another list.
+   - Look the list up by name (list the available Reminders lists, then use the matching list's ID). If no list matches exactly, stop and ask; do not guess.
 2. **Fetch Incomplete Reminders**:
-   - Run `apple-reminders list --list-id F1CBFEEF-2AED-4613-94F6-69419A8425C1 --incomplete`.
+   - Run `apple-reminders list --list-id <list-id> --incomplete`.
 3. **Inspect Reminder Fields (Title, Notes, Tags, URL)**:
    - **Notes Field**: Always extract the reminder's `notes` content. If present, preserve it directly in the entry's `- **Notes**:` or `- **User Notes**:` field.
    - **Tags (#tag)**: Extract any hashtag labels found in the title or notes (e.g. `#favorite`, `#urgent`, `#week`, `#tech`). Append them to the entry's `- **Category**:` or add a `- **Tags**:` line.
@@ -59,10 +66,12 @@ When the user asks to process their reminders or check for items:
      - Append to `Ideas.md`, using title as summary and reminder notes as the detailed thought.
    - **Events / Tasks / Other**:
      - Route to `Events.md` or a matching `<Category>.md`, keeping all note text.
-5. **Delete Reminders**:
-   - For each successfully processed reminder, run `apple-reminders delete --id <id>` (or `complete` if the user explicitly prefers archiving over deleting).
+5. **Mark Reminders Complete**:
+   - Only after its entry has been written to the target file, mark each processed reminder complete with `apple-reminders complete --id <id>`. Completing keeps the original recoverable if an item was misrouted.
+   - Delete (`apple-reminders delete --id <id>`) only when the user explicitly asks for deletion in this request.
+   - Leave any reminder you could not confidently route untouched, and list it in the summary.
 6. **Summarize in Chat**:
-   - Report which items were processed, their notes/tags captured, target file, and confirmation of deletion in Reminders.
+   - Report which items were processed, their notes/tags captured, target file, and confirmation that the reminder was completed (or deleted, if asked).
 
 ---
 
@@ -96,7 +105,9 @@ When the user provides a URL or bookmark:
 ## Artifact & Link Discovery & Auto-Correction
 
 Always normalize and auto-correct:
-- If the user provides a misspelled title, incorrect director/author, misattributed creator, or fuzzy product name, **silently or helpfully resolve and record the canonical, correct name** in the log.
+- If the user provides a misspelled title, incorrect director/author, misattributed creator, or fuzzy product name, resolve and record the canonical, correct name in the log.
+- Never correct silently: when the recorded name differs from what the user wrote, add `- **As Entered**: <original text>` to the entry and mention the correction in chat.
+- If more than one plausible match exists (e.g. remakes, same-titled books), ask instead of choosing.
 - Always search and include verified artifact links:
   - **Movies / Shows**: IMDb link (`https://www.imdb.com/title/tt.../`), release year, correct director.
   - **Reading**: Correct title, author, Goodreads link, publisher/author page, or paper DOI / arXiv link.
