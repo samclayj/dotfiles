@@ -1,24 +1,13 @@
 ---
 name: simple-english
-description: |
-  Write or rewrite text in plain, layman-readable English in the spirit of
-  ASD-STE100 Simplified Technical English: short sentences, active voice,
-  simple tenses, one word one meaning, condition before command, every
-  technical term defined at first use, no AI slop. Default mode is Plain.
-  Strict mode applies full STE vocabulary compliance when the user names
-  STE, ASD-STE100, or compliance. Use for documentation, READMEs, runbooks,
-  procedures, error messages, release notes, incident reports, API guides,
-  and explanations for readers outside the field. Also use when the user
-  says "STE", "Simplified Technical English", "ASD-STE100", "plain English",
-  "layman's terms", "explain it simply", "no jargon", "de-slop", "make this
-  readable", "write for non-native readers", or asks for docs that translate
-  well. The same rules govern the reply: answer first, prose by default.
+description: "Write or rewrite text in plain, layman-readable English in the spirit of\nASD-STE100 Simplified Technical English: short sentences, active voice,\nsimple tenses, one word one meaning, condition before command, every\ntechnical term defined at first use, no AI slop. Default mode is Plain.\nStrict mode applies full STE vocabulary compliance when the user names\nSTE, ASD-STE100, or compliance. Use for documentation, READMEs, runbooks,\nprocedures, error messages, release notes, incident reports, API guides,\nand explanations for readers outside the field. Also use when the user\nsays \"STE\", \"Simplified Technical English\", \"ASD-STE100\", \"plain English\",\n\"layman's terms\", \"explain it simply\", \"no jargon\", \"de-slop\", \"make this\nreadable\", \"write for non-native readers\", or asks for docs that translate\nwell. The same rules govern the reply: answer first, prose by default.\n"
 license: MIT
 compatibility: claude-code cursor codex gemini-cli opencode
 metadata:
   version: "2.1.2"
   standard: ASD-STE100 Issue 9 (2025-01-15)
   source: https://github.com/AminBlg/SimpleEnglish (skills/simple-english @ 300432a, MIT, see LICENSE)
+  modified: Adds an optional save step to Craft through the Craft MCP connector
 ---
 
 # Simple English
@@ -81,6 +70,18 @@ After: The pods restarted and the queue lost its leader for a short time. It rec
 Plain is the default and is all of the above. Strict applies when the user names STE, ASD-STE100, or compliance: read `references/strict-vocabulary.md` before you draft the document, and say once that no tool guarantees compliance. The reply stays Plain in every mode.
 
 When asked to CHECK text instead of writing it, first open `references/rule-catalog.md`. Then report each violation as: rule number quoted from that file, the offending text, a compliant rewrite. Never cite a rule number from memory. When the user asked for compliance, end with one sentence: no tool can guarantee ASD-STE100 compliance, and the standard is a free download at asd-ste100.org.
+
+## Saving to Craft
+
+By default, give the rewritten text in the chat. If the user asks to save, keep, or file the result, save it to Craft with the Craft MCP tools (`craft_read` and `craft_write`). Do not write local files.
+
+1. Find the `AI Tasks` folder with `folders list --filter "^AI Tasks$"`. Then find its `Simple English` subfolder. If a folder does not exist, create it with `folders create --name <name> [--parent <folderId>]`, and tell the user that you created it.
+2. Create the document with `documents create --title "<title>" --folder <folderId>`. Use the title that the user gave. If the user gave no title, use the subject of the text.
+3. Add the text with `blocks add --id <rootBlockId> --markdown "<text>"`. Use real newline characters, not the two characters `\n`. Do not repeat the title as body text.
+4. If the user asked for a CHECK, put the violation report under a `## Review` heading after the rewrite.
+5. Give the user the link to the document from the write result.
+
+If the Craft tools are not available, give the text in the chat and say that Craft is not connected.
 
 ## Limits
 
