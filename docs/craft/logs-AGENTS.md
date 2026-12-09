@@ -2,7 +2,7 @@
 Reference copy of the "AGENTS.md" document in Craft (AI Tasks folder).
 Craft is the source of truth. This copy can be out of date. Agents must not follow it.
 Real IDs are replaced with placeholders such as <MOVIES_FOLDER_ID>. Find the real IDs in Craft.
-Copied: 2026-12-09. Craft last modified: 2026-12-05T05:42:59-08:00.
+Copied: 2026-12-09. Section 1 synced with Craft on 2026-12-09.
 -->
 
 # AGENTS.md
@@ -11,7 +11,7 @@ Instructions for any AI agent that reads or changes the logs in this space. Read
 
 ## 1. Core rules
 
-- Craft is the only place for logs. Do not write local files or markdown copies.
+- Craft is the only place for logs. Do not write local files or markdown copies of log items. This rule does not apply to backups of this page.
 - One item = one document. Every item also gets one row in its category's index table.
 - Check for duplicates before you add anything. Read the index table first. If the item exists, update its doc and row. Do not make a second copy.
 - Keep the doc and the row in step. If you change the Status in one, change it in the other.
