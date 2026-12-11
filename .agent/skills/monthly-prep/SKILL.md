@@ -1,61 +1,45 @@
 ---
-name: "monthly-prep"
-description: "Monthly planning and Houston cultural preview saved to Craft. Use only when the user asks for monthly prep or a monthly preview, usually at the start of a month."
+name: monthly-prep
+description: Monthly planning, cultural preview, and preparation report generator. Use only when the user asks for monthly prep or a monthly preview (typically at the start of a month). Scans calendars, courses (HCP & Glassell), Houston art/photo exhibits (Glasstire), city events/festivals (Visit Houston), and upcoming movie releases, saving a structured monthly note to AI Tasks/Monthly Prep.
 ---
 
 # Monthly Prep Skill
 
-This skill generates a curated monthly preview and planning report and saves it to Craft. It is typically run on the 1st of every month, or whenever the user asks for an upcoming or current month. It scans Google Calendar, courses (HCP & Glassell), Houston art/photo exhibits (Glasstire), city events/festivals (Visit Houston), and upcoming movie releases.
+This skill generates a comprehensive, curated monthly preview and planning report for the user. It is typically run on the 1st of every month (or whenever requested for an upcoming/current month).
 
-## Sources & Storage
+## Environment Resolution
 
 Resolve these before doing any work, and say in chat which ones you used:
-- **Google Calendar**: read events with the Google Calendar connector's tools (list or search events). Read every calendar the user has, not only the primary one: list the calendars first, then list events on each. If the connector is not available or not signed in, skip the calendar part of pillar 1, say so in the report, and tell the user to reconnect Google Calendar in their connector settings. Never guess events.
-- **Tasks & deadlines**: read open Craft tasks with `tasks list --scope upcoming` and `tasks list --scope active`. If running on the user's Mac with the `apple-reminders` CLI, also check `apple-reminders list --incomplete`.
-- **Craft**: all output goes to Craft through the Craft MCP tools (`craft_read` for reading, `craft_write` for changes). Never write local files. If the Craft tools are not available, stop and tell the user that Craft must be connected.
-- **AI Tasks folder**: find it with `folders list --filter "^AI Tasks$"`. If it does not exist, create it with `folders create --name "AI Tasks"` and tell the user.
-- **Monthly Prep folder**: the `Monthly Prep` subfolder of AI Tasks. If it does not exist, create it with `folders create --name "Monthly Prep" --parent <aiTasksFolderId>`.
+- **AI Tasks root**: use `$AI_TASKS_DIR` if set; otherwise `/var/minis/mounts/AI Tasks` if it exists; otherwise ask the user where to save. Never create the root directory silently. Paths below are written relative to this root as `<AI_TASKS>`.
+- **Calendar & reminders**: use the `apple-calendar` / `apple-reminders` CLIs if installed; otherwise a calendar or reminders connector/MCP tool if one is available; otherwise skip pillar 1, and say so in the report instead of guessing.
 
-### Layout in Craft
+## Target Storage Layout
 
-- Folder: `AI Tasks / Monthly Prep`
-- One document per month, titled `YYYY-MM` (e.g. `2026-12`).
-- One index document titled `Monthly Prep Index`, holding a table that links to every monthly report.
+- Destination directory: `<AI_TASKS>/Monthly Prep/`
+- Monthly note format: `YYYY-MM.md` (e.g. `2026-11.md`, `2026-12.md`)
+- Index / Directory README: `<AI_TASKS>/Monthly Prep/README.md`
 
-### Creating or updating the monthly document
-
-1. Run `documents list --folder <monthlyPrepFolderId>` and look for a document titled `YYYY-MM`.
-2. If it does not exist, create it with `documents create --title "YYYY-MM" --folder <monthlyPrepFolderId>`. Keep the returned `rootBlockId`.
-3. If it exists, read it with `blocks get <rootBlockId> --format markdown`. Keep the user's content in section 6 (Personal Scratchpad). Update the other sections in place with `blocks update` / `blocks add` / `blocks delete`; do not create a duplicate document.
-4. Add content with `blocks add --id <rootBlockId> --markdown "..."`. Use real newline characters, not the two characters `\n`. Do not repeat the document title as body text. Batch several commands with `;` when the IDs are known.
-5. Optionally set a Houston cover photo: `blocks search-unsplash houston skyline`, then `blocks update --id <rootBlockId> --cover-url "<url>" --cover-attribution "<attribution>"`.
-6. Use real Craft tasks (`- [ ] ...`) for bills, deadlines, and goals, so they show up in the user's Craft task lists.
-
-### Updating the index
-
-1. Find or create the `Monthly Prep Index` document in the Monthly Prep folder.
-2. Keep one table with columns `Month | Highlights | Generated`. Add or update the row for this month. Link the month to its Craft document with the link from the write result.
+Each execution generates or updates the specific month's note (`YYYY-MM.md`) and updates the `README.md` index linking to all monthly reports.
 
 ---
 
 ## Core Information Sources & Workflow
 
-For the targeted month, systematically collect data across the 5 core pillars. Use the web search and web fetch tools for all web sources.
+For the targeted month, systematically collect data across the 5 core pillars:
 
-### 1. Google Calendar & Deadlines (Personal Schedule)
-- List the month's events from Google Calendar, from the first day 00:00 to the last day 23:59 in the user's time zone (America/Chicago). Expand recurring events into their individual dates.
-- Filter out routine recurring work blocks (e.g. Start Work, Lunch, End Work, standing meetings) and declined events.
+### 1. Calendar & Reminders (Personal Schedule)
+- Run `apple-calendar list --start YYYY-MM-01T00:00:00 --end YYYY-MM-<lastday>T23:59:59` to inspect scheduled events.
+- Filter out routine recurring work blocks (e.g. Start Work, Lunch, End Work).
 - Highlight:
   - Personal milestones, social events, trips, sports, medical appointments.
-  - Birthdays & anniversaries (including the Birthdays calendar, if present).
-  - Civic events (e.g., voting locations/times) and holidays (including the Holidays calendar, if present).
-- For each event, keep the date, time, title, and location. Add the event's Google Calendar link when the connector returns one.
-- Check open Craft tasks (and Apple Reminders, if available) for high-priority bills, medication/pet deadlines, and monthly setup tasks.
+  - Birthdays & anniversaries.
+  - Civic events (e.g., voting locations/times) and holidays.
+- Check open/upcoming reminders with `apple-reminders list --incomplete` for high-priority bills, medication/pet deadlines, and monthly setup tasks.
 
 ### 2. Continuing Education & Art Courses
 - **Houston Center for Photography (HCP)**:
   - URL: `https://www.edu.hcponline.org`
-  - Fetch offerings via the Squarespace JSON endpoints:
+  - Fetch offerings via the Squarespace API endpoints:
     - `https://www.edu.hcponline.org/courses-workshops/all?format=json`
     - `https://www.edu.hcponline.org/courses-workshops/workshops?format=json`
     - `https://www.edu.hcponline.org/courses-workshops/courses?format=json`
@@ -68,19 +52,21 @@ For the targeted month, systematically collect data across the 5 core pillars. U
   - Note student/faculty exhibitions at Leslie and Brad Bucher Gallery.
 
 ### 3. Houston Photography & Visual Arts Shows (Glasstire)
-- URL: `https://glasstire.com/event-regions/houston/`
-- Individual event links are structured as `https://glasstire.com/events/YYYY/MM/DD/<slug>/`.
-- Extract:
-  - Direct Glasstire link for every show.
-  - Exhibition title and featured artist(s).
-  - Exact venue, address, and neighborhood (e.g., The Silos at Sawyer Yards, Silver Street Studios, Redbud Arts Center, Inman Gallery, Sabine Street Studios).
-  - Exhibition run dates and opening/closing reception dates & times.
-  - Summary of the photographic/curatorial concept.
+- **Glasstire (Houston Region)**:
+  - URL: `https://glasstire.com/event-regions/houston/`
+  - Direct individual event links are structured as `https://glasstire.com/events/YYYY/MM/DD/<slug>/`.
+  - Extract:
+    - Direct Glasstire link for every show.
+    - Exhibition title and featured artist(s).
+    - Exact venue, address, and neighborhood (e.g., The Silos at Sawyer Yards, Silver Street Studios, Redbud Arts Center, Inman Gallery, Sabine Street Studios).
+    - Exhibition run dates and opening/closing reception dates & times.
+    - Summary of the photographic/curatorial concept.
 
 ### 4. Houston Events, Festivals, Exhibits & Music (Visit Houston)
-- URL: `https://www.visithoustontexas.com/events/` and monthly guide `https://www.visithoustontexas.com/blog/post/your-guide-to-<month>/`
-- Identify major cultural events, food/street festivals, museum exhibitions, outdoor events (Discovery Green), performing arts, and concerts.
-- Include direct event links, dates, and locations.
+- **Visit Houston Texas**:
+  - URL: `https://www.visithoustontexas.com/events/` and monthly guide `https://www.visithoustontexas.com/blog/post/your-guide-to-<month>/`
+  - Identify major cultural events, food/street festivals, museum exhibitions, outdoor events (Discovery Green), performing arts, and concerts.
+  - Include direct event links, dates, and locations.
 
 ### 5. Movies Coming to Theaters
 - Check theatrical release calendars for the month (wide studio releases, prestige indie/A24/Neon titles, and local specialty screenings).
@@ -88,21 +74,26 @@ For the targeted month, systematically collect data across the 5 core pillars. U
 
 ---
 
-## Standard Report Format (Craft document `YYYY-MM`)
+## Standard Report Format (`YYYY-MM.md`)
 
-The document title is set by `documents create`, so the body starts at the callout.
+When generating a monthly note, use this clean, structured format:
 
 ```markdown
-<callout>Monthly Prep for [Month YYYY]. Generated YYYY-MM-DD HH:MM. Status: Active</callout>
+# Monthly Prep — [Month YYYY]
+
+> Generated on: YYYY-MM-DD HH:MM
+> Status: Active / In Progress
+
+---
 
 ## 1. 📅 Calendar & Key Dates
-*Personal milestones, birthdays, holidays, sports, and commitments from Google Calendar.*
+*Personal milestones, birthdays, holidays, sports, and commitments.*
 
 | Date | Event / Occasion | Category | Notes / Location |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | YYYY-MM-DD | Event Title | Birthday / Personal / Holiday | Description / Times / Venue |
 
-### Key Bills & Monthly Deadlines
+### Key Bills & Monthly Deadlines (Reminders)
 - [ ] Due Date: Task / Bill Name
 
 ---
@@ -144,7 +135,7 @@ The document title is set by `documents create`, so the body starts at the callo
 *Notable theatrical and limited/indie releases this month.*
 
 | Release Date | Title | Director / Studio | Genre / Overview |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 
 ---
 
@@ -159,9 +150,7 @@ The document title is set by `documents create`, so the body starts at the callo
 
 1. **Precision & Direct Links**:
    - Always include direct URLs for HCP class registrations and Glasstire exhibition pages.
-   - For HCP, use the Squarespace JSON endpoints (`?format=json`) to get real-time schedules, pricing, and instructors.
-   - For Glasstire, inspect the Houston region page and parse individual event pages for venues, addresses, and reception times.
-2. **Read-only calendar**: only read Google Calendar. Never create, change, or delete calendar events in this skill. If an exhibit or class looks worth adding, list it in section 6 as a Craft task instead.
-3. **Verify the write**: after adding content, run `blocks get <rootBlockId> --format markdown` and make sure that the tables and links came through. Fix any block that saved as plain text.
-4. **Updating Index**: every execution updates both the `YYYY-MM` document and the table in `Monthly Prep Index`.
-5. **Finish in chat**: give a short summary of the month's highlights and links to the monthly document and the index.
+   - For web queries to HCP, use the Squarespace JSON endpoints (`?format=json`) to get real-time schedules, pricing, and instructors.
+   - For Glasstire, inspect `https://glasstire.com/event-regions/houston/` and parse individual event pages for venues, addresses, and reception times.
+2. **Updating Index**:
+   - Every execution updates both `YYYY-MM.md` and the archive table in `<AI_TASKS>/Monthly Prep/README.md`.
