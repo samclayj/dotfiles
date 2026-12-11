@@ -423,20 +423,32 @@ Add an inbound TCP firewall rule for port 8000 in your [Digital Ocean console](h
 
 Instructions for agentic AI coding assistants (Google Antigravity/Gemini and Claude Code).
 
-Skills live in `.agent/skills/<name>/SKILL.md` and are shared by both tools.
+Skills come in two sets:
+
+- `.agent/skills/<name>/` holds the plain text versions. They save Markdown files and work with any agent.
+- `.agent/skills-craft/<name>/` holds the Craft versions of `quick-logger`, `movie-profile`, and `monthly-prep`. They save to Craft and need the Craft MCP connector. Their rules for the logs live in Craft (reference copy: `docs/craft/logs-AGENTS.md`).
+
+A skill has the same name in both sets, so each tool gets only one version.
 
 ### Symlink Skills Globally
-Custom workspace skills can be shared globally across all your repositories. The loop links every skill in the repo, so re-run it after adding a new one (existing links are left alone):
+Custom workspace skills can be shared globally across all your repositories. Re-run these loops after adding a new skill. They leave existing links alone, so the first set linked wins.
 ```bash
-# Gemini / Antigravity reads ~/.gemini/config/skills; Claude Code reads ~/.claude/skills
-for dest in ~/.gemini/config/skills ~/.claude/skills; do
-  mkdir -p "$dest"
-  for skill in ~/.vim/.agent/skills/*/; do
-    name=$(basename "$skill")
-    [ -e "$dest/$name" ] || ln -s "${skill%/}" "$dest/$name"
-  done
+# Gemini / Antigravity: plain text versions
+mkdir -p ~/.gemini/config/skills
+for skill in ~/.vim/.agent/skills/*/; do
+  name=$(basename "$skill")
+  [ -e ~/.gemini/config/skills/"$name" ] || ln -s "${skill%/}" ~/.gemini/config/skills/"$name"
+done
+
+# Claude Code: Craft versions first, then every other plain text skill
+mkdir -p ~/.claude/skills
+for skill in ~/.vim/.agent/skills-craft/*/ ~/.vim/.agent/skills/*/; do
+  name=$(basename "$skill")
+  [ -e ~/.claude/skills/"$name" ] || ln -s "${skill%/}" ~/.claude/skills/"$name"
 done
 ```
+
+To switch a tool to the other version of a skill, delete its link and link the other folder.
 
 ### Symlink Global Persona (AGENTS.md)
 To share your personal interaction guidelines and rules globally. Claude Code reads `CLAUDE.md` rather than `AGENTS.md`, so link the same file under that name:
